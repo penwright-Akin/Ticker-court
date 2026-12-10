@@ -22,7 +22,7 @@ No API keys, no secrets, $0. Optional env: `NEXT_PUBLIC_APP_URL`
 
 ## What's in v1
 
-Tabs on every screen: **Trial / Memes / Judge / Rewards** (mobile-first
+Tabs on every screen: **Trial / Memes / Judge / Cases / Rewards** (mobile-first
 Mini App layout, Base-blue meme design).
 
 - **Trial** — today's case (NVDA), real price move from Yahoo Finance/Stooq (free, no key)
@@ -34,11 +34,12 @@ Mini App layout, Base-blue meme design).
 - **Judge** — verdict derived from the actual vote split (deterministic judge
   engine with roast lines at $0 — no live LLM call in v1), GUILTY/ACQUITTED
   stamp, CEO roast, sentence, share verdict (Web Share API + copy fallback,
-  +20 pts), verdict PNG download, case archive, onchain Base Sepolia panel (connect wallet, record verdict, claim badge, treasury vote).
+  +20 pts), verdict PNG download, onchain Base Sepolia panel (connect wallet, record verdict, claim badge, treasury vote).
+- **Cases** — nominate tomorrow's case (TSLA/COIN/HOOD/AAPL, +15 pts),
+  Appeal / Redemption Arc status, and the case archive of past verdicts.
+  Deep-link: `/?tab=cases`.
 - **Rewards** — points, juror streak, badges (I Was There / Top Prosecutor /
   7-Day Juror), treasury vote (points-only), leaderboard, invite-a-juror link.
-- **Nominate tomorrow's case** (TSLA/COIN/HOOD/AAPL) and **Appeal /
-  Redemption Arc** status on the Trial tab.
 - **Farcaster Mini App ready** — `/.well-known/farcaster.json` manifest,
   `fc:miniapp`/`fc:frame` meta, `sdk.actions.ready()` on load, icon + OG SVG.
 

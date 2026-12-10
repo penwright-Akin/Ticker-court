@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import OnchainPanel from "../components/OnchainPanel";
 import { CourtSplash, VerdictFlip } from "../components/Court3D";
 
-/* Ticker Court v4 — Base blue meme design, tabs Trial / Memes / Judge / Rewards.
+/* Ticker Court v4 — Base blue meme design, tabs Trial / Memes / Judge / Cases / Rewards.
    Honest v1: points only, no betting, no token, no fake payouts.
    Seed/example content is labelled EXAMPLE. Your votes/points persist on this device. */
 
-type Tab = "trial" | "memes" | "judge" | "rewards";
+type Tab = "trial" | "memes" | "judge" | "cases" | "rewards";
 type Side = "pros" | "def";
 
 interface Meme { id: string; side: Side; text: string; author: string; votes: number; example?: boolean }
@@ -105,7 +105,7 @@ export default function Home() {
   useEffect(() => {
     setS(loadState());
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "memes" || t === "judge" || t === "rewards" || t === "trial") setTab(t);
+    if (t === "memes" || t === "judge" || t === "cases" || t === "rewards" || t === "trial") setTab(t);
     // 3D "Court is in session" splash: show one flip, then dismiss.
     const splashTimer = setTimeout(() => setSplashDone(true), 1900);
     return () => clearTimeout(splashTimer);
@@ -194,6 +194,7 @@ export default function Home() {
     { id: "trial", icon: "⚖️", label: "Trial" },
     { id: "memes", icon: "▣", label: "Memes" },
     { id: "judge", icon: "⬢", label: "Judge" },
+    { id: "cases", icon: "▤", label: "Cases" },
     { id: "rewards", icon: "★", label: "Rewards" },
   ];
 
@@ -232,25 +233,6 @@ export default function Home() {
           </div>
           <p className="small" style={{ marginTop: 10 }}>The AI Judge delivers the verdict when the timer ends. File your meme evidence before then.</p>
 
-          <div className="eyebrow">NOMINATE TOMORROW&apos;S CASE</div>
-          <h2 className="section-title" style={{ marginTop: 8 }}>Who&apos;s next<br />on trial?</h2>
-          {NOMINEES.map((n) => {
-            const total = NOMINEES.reduce((a, b) => a + b.seed, 0) + (s.nominate ? 1 : 0);
-            const pct = Math.round(((n.seed + (s.nominate === n.ticker ? 1 : 0)) / total) * 100);
-            return (
-              <button key={n.ticker} className={"choice" + (s.nominate === n.ticker ? " on" : "")}
-                onClick={() => { if (s.nominate) { showToast("Nomination locked 🔒"); return; } setS({ ...s, nominate: n.ticker, points: s.points + 15 }); showToast(`+15 pts · ${n.ticker} nominated`); }}>
-                <span><b>{n.ticker}</b><br /><span className="small">{n.charge}</span></span><span className="pct">{pct}%</span>
-              </button>
-            );
-          })}
-          <p className="small" style={{ marginTop: 10 }}>Example nomination counts · your nomination is real on this device · +15 pts</p>
-
-          <div className="card dark">
-            <h3>↩️ Appeal court</h3>
-            <p style={{ marginTop: 10, lineHeight: 1.6, fontSize: 15 }}><b>COIN</b> was found guilty last week. If it dumps 10% before Friday, it earns a <b>Redemption Arc</b> appeal trial — same jury, second chance.</p>
-            <p className="small" style={{ marginTop: 8 }}>Appeal status: <b style={{ color: "var(--gold)" }}>PENDING PRICE MOVE</b> · demo case</p>
-          </div>
           <p className="footer-note">Ticker Court is a meme game. Points only — no betting, no token, no real stock trading.<br />Built on Base · Base Sepolia testnet</p>
         </section>
       )}
@@ -305,6 +287,35 @@ export default function Home() {
 
           <OnchainPanel guiltyPct={guiltyPct} isGuilty={isGuilty} treasuryChoice={s.treasury} showToast={showToast} />
 
+        </section>
+      )}
+
+      {tab === "cases" && (
+        <section className="screen">
+          <div className="topbar"><span>▤ CASES</span><span className="pts">★ {s.points} pts</span></div>
+          <h2 className="section-title">Case files</h2>
+          <p className="small" style={{ marginTop: 10 }}>Nominate tomorrow&apos;s defendant, track appeals, and browse past verdicts — every case the jury has heard.</p>
+
+          <div className="eyebrow">NOMINATE TOMORROW&apos;S CASE</div>
+          <h2 className="section-title" style={{ marginTop: 8 }}>Who&apos;s next<br />on trial?</h2>
+          {NOMINEES.map((n) => {
+            const total = NOMINEES.reduce((a, b) => a + b.seed, 0) + (s.nominate ? 1 : 0);
+            const pct = Math.round(((n.seed + (s.nominate === n.ticker ? 1 : 0)) / total) * 100);
+            return (
+              <button key={n.ticker} className={"choice" + (s.nominate === n.ticker ? " on" : "")}
+                onClick={() => { if (s.nominate) { showToast("Nomination locked 🔒"); return; } setS({ ...s, nominate: n.ticker, points: s.points + 15 }); showToast(`+15 pts · ${n.ticker} nominated`); }}>
+                <span><b>{n.ticker}</b><br /><span className="small">{n.charge}</span></span><span className="pct">{pct}%</span>
+              </button>
+            );
+          })}
+          <p className="small" style={{ marginTop: 10 }}>Example nomination counts · your nomination is real on this device · +15 pts</p>
+
+          <div className="card dark">
+            <h3>↩️ Appeal court</h3>
+            <p style={{ marginTop: 10, lineHeight: 1.6, fontSize: 15 }}><b>COIN</b> was found guilty last week. If it dumps 10% before Friday, it earns a <b>Redemption Arc</b> appeal trial — same jury, second chance.</p>
+            <p className="small" style={{ marginTop: 8 }}>Appeal status: <b style={{ color: "var(--gold)" }}>PENDING PRICE MOVE</b> · demo case</p>
+          </div>
+
           <div className="eyebrow">CASE ARCHIVE</div>
           <h2 className="section-title" style={{ marginTop: 8 }}>Past verdicts</h2>
           <div className="card dark" style={{ marginTop: 14 }}>
@@ -316,6 +327,7 @@ export default function Home() {
             ))}
             <p className="small" style={{ marginTop: 12 }}>Demo archive — past cases shown as examples until daily trials run live.</p>
           </div>
+          <p className="footer-note">New case every day. Nominate, appeal, and check the archive right here.</p>
         </section>
       )}
 
