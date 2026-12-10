@@ -423,7 +423,7 @@ export default function Home() {
       <nav className="tabbar" aria-label="Ticker Court">
         {tabs.map(({ id, label, Icon }) => (
           <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}>
-            <Icon size={24} filled={tab === id} />{label}
+            <span className="tab-icon"><Icon size={22} filled={tab === id} /></span>{label}
           </button>
         ))}
       </nav>

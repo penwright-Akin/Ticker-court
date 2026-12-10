@@ -12,6 +12,22 @@ import {
   shortAddress,
   type Wallet,
 } from "../lib/chain";
+import { CheckIcon, FolderIcon, ScaleIcon, StarIcon } from "./Icons";
+
+function ChevronIcon() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m9 5 7 7-7 7" />
+    </svg>
+  );
+}
+function ChevronDownIcon() {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m5 9 7 7 7-7" />
+    </svg>
+  );
+}
 
 type Action = "verdict" | "badge" | "treasury";
 type Txs = Partial<Record<Action, string>>;
@@ -32,6 +48,7 @@ export default function OnchainPanel({
   const [busy, setBusy] = useState<Action | "connect" | null>(null);
   const [error, setError] = useState("");
   const [txs, setTxs] = useState<Txs>({});
+  const [showHow, setShowHow] = useState(false);
 
   useEffect(() => {
     try {
@@ -88,83 +105,105 @@ export default function OnchainPanel({
     }
   }
 
-  const rows: { action: Action; label: string; hint: string; disabled?: boolean }[] = [
-    { action: "verdict", label: "Record verdict on Base Sepolia", hint: `${isGuilty ? "GUILTY" : "ACQUITTED"} · ${guiltyPct}% guilty · permanent court record` },
-    { action: "badge", label: "Claim juror badge", hint: "“I was on the jury” proof for this case" },
+  const rows: { action: Action; label: string; hint: string; disabled?: boolean; Icon: (p: { size?: number }) => JSX.Element }[] = [
+    { action: "verdict", label: "Record verdict", hint: `${isGuilty ? "GUILTY" : "ACQUITTED"} · ${guiltyPct}% guilty · permanent record`, Icon: ScaleIcon },
+    { action: "badge", label: "Claim juror badge", hint: "“I was on the jury” proof for this case", Icon: StarIcon },
     {
       action: "treasury",
       label: "Record treasury vote",
       hint: treasuryChoice ? "Your Rewards-tab treasury choice, onchain" : "Pick a treasury option in Rewards first",
       disabled: !treasuryChoice,
+      Icon: FolderIcon,
     },
   ];
 
   return (
-    <div className="card section-gap">
-      <span className="label">Onchain · Base Sepolia testnet</span>
-      <p className="body mt-8">
-        {REGISTRY_ADDRESS ? (
-          <>
-            Verdicts, badges and treasury votes are recorded in the{" "}
-            <a href={`${EXPLORER}/address/${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
-              VerdictRegistry contract
-            </a>{" "}
-            on Base Sepolia. Nobody can edit a recorded verdict.
-          </>
-        ) : (
-          <>
-            The VerdictRegistry contract is compiled and ready — deployment is pending free testnet
-            gas. Until then, each action below sends a <b style={{ color: "var(--text)", fontWeight: 600 }}>real onchain proof
-            transaction</b> from your wallet with the verdict data in its calldata, verifiable on
-            BaseScan Sepolia. Testnet only, $0 real money.
-          </>
-        )}
+    <div className="card onchain section-gap">
+      <div className="onchain-head">
+        <h3>Onchain · Base Sepolia</h3>
+        <span className="testnet-badge">Testnet</span>
+      </div>
+      <p className="onchain-sub">
+        Put the verdict, your juror badge and the treasury vote onchain. Testnet only, $0 real money.
       </p>
+      <button
+        className={"how-toggle" + (showHow ? " open" : "")}
+        aria-expanded={showHow}
+        onClick={() => setShowHow(!showHow)}
+      >
+        How it works <ChevronDownIcon />
+      </button>
+      {showHow && (
+        <p className="onchain-detail">
+          {REGISTRY_ADDRESS ? (
+            <>
+              Actions are recorded in the{" "}
+              <a href={`${EXPLORER}/address/${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
+                VerdictRegistry contract
+              </a>{" "}
+              on Base Sepolia. Nobody can edit a recorded verdict.
+            </>
+          ) : (
+            <>
+              The VerdictRegistry contract is compiled — deployment is pending free testnet gas.
+              Until then, each action sends a <b>real onchain proof transaction</b> from your wallet
+              with the verdict data in its calldata, verifiable on BaseScan Sepolia.
+            </>
+          )}
+        </p>
+      )}
 
       {wallet ? (
-        <p className="body mt-12">
-          Connected: <b style={{ color: "var(--text)", fontWeight: 600 }}>{shortAddress(wallet.address)}</b> · Base Sepolia (84532)
+        <p className="connected-row">
+          <span className="dot" />
+          <span>Connected <b>{shortAddress(wallet.address)}</b> · Base Sepolia</span>
         </p>
       ) : (
-        <button className="btn primary mt-16" disabled={busy !== null} onClick={connect}>
+        <button className="btn primary onchain-connect" disabled={busy !== null} onClick={connect}>
           {busy === "connect" ? "Connecting…" : "Connect wallet"}
         </button>
       )}
 
-      <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
-        {rows.map((row) => (
-          <div key={row.action}>
-            {txs[row.action] ? (
-              <a
-                href={`${EXPLORER}/tx/${txs[row.action]}`}
-                target="_blank"
-                rel="noreferrer"
-                className="btn ghost"
-                
-              >
-                {row.label} — view tx on BaseScan
-              </a>
-            ) : (
-              <button
-                className="btn ghost"
-                disabled={busy !== null || row.disabled}
-                onClick={() => run(row.action)}
-              >
-                {busy === row.action ? "Confirm in wallet… recording…" : row.label}
-              </button>
-            )}
-            <p className="caption mt-4">{row.hint}</p>
-          </div>
-        ))}
+      <div className="onchain-rows">
+        {rows.map((row) => {
+          const done = Boolean(txs[row.action]);
+          const inner = (
+            <>
+              <span className="oc-icon"><row.Icon size={18} /></span>
+              <span className="oc-text">
+                <span className="oc-label">{busy === row.action ? "Confirm in wallet…" : row.label}</span>
+                <span className="oc-hint">{done ? "Recorded · view on BaseScan" : row.hint}</span>
+              </span>
+              <span className={"oc-end" + (done ? " done" : "")}>
+                {done ? <CheckIcon size={18} /> : <ChevronIcon />}
+              </span>
+            </>
+          );
+          return done ? (
+            <a
+              key={row.action}
+              href={`${EXPLORER}/tx/${txs[row.action]}`}
+              target="_blank"
+              rel="noreferrer"
+              className="onchain-row"
+            >
+              {inner}
+            </a>
+          ) : (
+            <button
+              key={row.action}
+              className="onchain-row"
+              disabled={busy !== null || row.disabled}
+              onClick={() => run(row.action)}
+            >
+              {inner}
+            </button>
+          );
+        })}
       </div>
 
-      {error && (
-        <p className="label mt-12" style={{ color: "var(--red-text)" }}>{error}</p>
-      )}
-      <p className="caption mt-12">
-        Gas is paid in free Base Sepolia testnet ETH — get some from a Base Sepolia faucet if your
-        wallet is empty. Never pay real money for testnet ETH.
-      </p>
+      {error && <p className="onchain-error">{error}</p>}
+      <p className="onchain-gas">Gas: free Base Sepolia testnet ETH from a faucet.</p>
     </div>
   );
 }
