@@ -15,7 +15,7 @@ export async function GET() {
       iconUrl: `${APP_URL}/icon.svg`,
       imageUrl: `${APP_URL}/og.svg`,
       splashImageUrl: `${APP_URL}/icon.svg`,
-      splashBackgroundColor: "#0052ff",
+      splashBackgroundColor: "#05070f",
       subtitle: "The market, on trial",
       description:
         "A tokenized stock goes on trial every day. Vote Guilty or Set him free, file meme evidence, AI Judge verdict on Base.",
