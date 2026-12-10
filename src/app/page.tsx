@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import OnchainPanel from "../components/OnchainPanel";
+import { CourtSplash, VerdictFlip } from "../components/Court3D";
 
 /* Ticker Court v4 — Base blue meme design, tabs Trial / Memes / Judge / Rewards.
    Honest v1: points only, no betting, no token, no fake payouts.
@@ -98,12 +99,16 @@ export default function Home() {
   const [memeSide, setMemeSide] = useState<Side>("pros");
   const [price, setPrice] = useState<{ ok: boolean; changePct?: number; price?: number; source?: string; asOf?: string } | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [splashDone, setSplashDone] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setS(loadState());
     const t = new URLSearchParams(window.location.search).get("tab");
     if (t === "memes" || t === "judge" || t === "rewards" || t === "trial") setTab(t);
+    // 3D "Court is in session" splash: show one flip, then dismiss.
+    const splashTimer = setTimeout(() => setSplashDone(true), 1900);
+    return () => clearTimeout(splashTimer);
   }, []);
   useEffect(() => { if (s) localStorage.setItem(KEY, JSON.stringify(s)); }, [s]);
   useEffect(() => {
@@ -129,7 +134,7 @@ export default function Home() {
   const remain = Math.max(0, verdictAt - now);
   const hh = Math.floor(remain / 3600000), mm = Math.floor((remain % 3600000) / 60000), ss = Math.floor((remain % 60000) / 1000);
 
-  if (!s) return <main className="shell"><div className="screen center" style={{ paddingTop: 120 }}>⚖️<p className="small" style={{ marginTop: 12 }}>Court is in session…</p></div></main>;
+  if (!s || !splashDone) return <CourtSplash />;
 
   const allMemes = [...s.myMemes, ...SEED_MEMES].sort((a, b) => (b.votes + (s.upvoted.includes(b.id) ? 1 : 0)) - (a.votes + (s.upvoted.includes(a.id) ? 1 : 0)));
   const filedPros = s.myMemes.some((m) => m.side === "pros");
@@ -286,7 +291,7 @@ export default function Home() {
           <div className="topbar"><span>⬢ AI JUDGE</span><span className="pts">★ {s.points} pts</span></div>
           <div className="card" style={{ marginTop: 18 }}>
             <div className="small" style={{ letterSpacing: ".18em", fontWeight: 800 }}>CASE NO. 001 · NVDA · {guiltyPct}% GUILTY</div>
-            <div className={"stamp" + (isGuilty ? "" : " free")}>{isGuilty ? "GUILTY" : "ACQUITTED"}</div>
+            <VerdictFlip isGuilty={isGuilty} guiltyPct={guiltyPct} />
             <p className="roast">“{roast}”</p>
             <p className="small" style={{ marginTop: 12 }}>— The AI Judge, after reviewing {(guiltyCount + freeCount).toLocaleString()} jury votes and {allMemes.length} exhibits</p>
             <div className="sentence"><b>The sentence:</b> {isGuilty
