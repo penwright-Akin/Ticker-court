@@ -1,21 +1,21 @@
 "use client";
 
 /* CSS 3D animation for Ticker Court — no Three.js, light for Warpcast.
-   Splash: flipping card (spinning ticker coin -> GUILTY stamp slam),
-   animated shadow, "Court is in session" with animated dots.
-   Judge tab: same 3D flip treatment for the verdict reveal. */
+   Splash: one flip (spinning ticker coin -> GUILTY stamp slam), 1.2s max.
+   Judge tab: same 3D flip treatment for the verdict reveal.
+   Redesigned per spec: dark surfaces only, no white card, no dots loop. */
 
 export function CourtSplash() {
   return (
     <main className="shell">
       <div className="tc-splash" role="status" aria-label="Court is in session">
-        <div className="tc-splash-eyebrow">TICKER COURT</div>
+        <div className="eyebrow" style={{ justifyContent: "center" }}>TICKER COURT</div>
         <div className="tc-stage">
           <div className="tc-card tc-card-loop">
             <div className="tc-face tc-front">
               <div className="tc-coin">NVDA</div>
               <div className="tc-front-title">IS NVDA<br />COOKED?</div>
-              <div className="tc-front-sub">The jury is voting…</div>
+              <div className="tc-front-sub">The jury is voting</div>
             </div>
             <div className="tc-face tc-back">
               <div className="tc-back-eyebrow">AI JUDGE VERDICT</div>
@@ -25,10 +25,7 @@ export function CourtSplash() {
           </div>
         </div>
         <div className="tc-shadow" />
-        <p className="tc-session">
-          Court is in session
-          <span className="tc-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
-        </p>
+        <p className="tc-session">Court is in session</p>
       </div>
     </main>
   );

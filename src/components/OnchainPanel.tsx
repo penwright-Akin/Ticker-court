@@ -57,7 +57,7 @@ export default function OnchainPanel({
     try {
       const w = await connectWallet();
       setWallet(w);
-      showToast("Wallet connected · Base Sepolia ⛓️");
+      showToast("Wallet connected · Base Sepolia");
       return w;
     } catch (err) {
       setError(friendlyError(err));
@@ -80,7 +80,7 @@ export default function OnchainPanel({
             ? await claimBadgeOnchain(w)
             : await recordTreasuryVoteOnchain(w, treasuryChoice!);
       saveTx(action, hash);
-      showToast("Recorded on Base Sepolia ⛓️");
+      showToast("Recorded on Base Sepolia");
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -100,13 +100,13 @@ export default function OnchainPanel({
   ];
 
   return (
-    <div className="card dark">
-      <h3>⛓️ Onchain · Base Sepolia testnet</h3>
-      <p className="small" style={{ marginTop: 10 }}>
+    <div className="card section-gap">
+      <span className="label">Onchain · Base Sepolia testnet</span>
+      <p className="body mt-8">
         {REGISTRY_ADDRESS ? (
           <>
             Verdicts, badges and treasury votes are recorded in the{" "}
-            <a href={`${EXPLORER}/address/${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer" style={{ color: "#6f9bff", fontWeight: 800 }}>
+            <a href={`${EXPLORER}/address/${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
               VerdictRegistry contract
             </a>{" "}
             on Base Sepolia. Nobody can edit a recorded verdict.
@@ -114,7 +114,7 @@ export default function OnchainPanel({
         ) : (
           <>
             The VerdictRegistry contract is compiled and ready — deployment is pending free testnet
-            gas. Until then, each action below sends a <b style={{ color: "#fff" }}>real onchain proof
+            gas. Until then, each action below sends a <b style={{ color: "var(--text)", fontWeight: 600 }}>real onchain proof
             transaction</b> from your wallet with the verdict data in its calldata, verifiable on
             BaseScan Sepolia. Testnet only, $0 real money.
           </>
@@ -122,16 +122,16 @@ export default function OnchainPanel({
       </p>
 
       {wallet ? (
-        <p className="small" style={{ marginTop: 12 }}>
-          Connected: <b style={{ color: "#fff" }}>{shortAddress(wallet.address)}</b> · Base Sepolia (84532)
+        <p className="body mt-12">
+          Connected: <b style={{ color: "var(--text)", fontWeight: 600 }}>{shortAddress(wallet.address)}</b> · Base Sepolia (84532)
         </p>
       ) : (
-        <button className="btn primary" style={{ marginTop: 14 }} disabled={busy !== null} onClick={connect}>
+        <button className="btn primary mt-16" disabled={busy !== null} onClick={connect}>
           {busy === "connect" ? "Connecting…" : "Connect wallet"}
         </button>
       )}
 
-      <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+      <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
         {rows.map((row) => (
           <div key={row.action}>
             {txs[row.action] ? (
@@ -140,9 +140,9 @@ export default function OnchainPanel({
                 target="_blank"
                 rel="noreferrer"
                 className="btn ghost"
-                style={{ display: "block", textAlign: "center", textDecoration: "none", padding: "14px 8px" }}
+                
               >
-                ✓ {row.label} — view tx on BaseScan
+                {row.label} — view tx on BaseScan
               </a>
             ) : (
               <button
@@ -153,15 +153,15 @@ export default function OnchainPanel({
                 {busy === row.action ? "Confirm in wallet… recording…" : row.label}
               </button>
             )}
-            <p className="small" style={{ marginTop: 6 }}>{row.hint}</p>
+            <p className="caption mt-4">{row.hint}</p>
           </div>
         ))}
       </div>
 
       {error && (
-        <p className="small" style={{ marginTop: 12, color: "#ff7a5c", fontWeight: 700 }}>{error}</p>
+        <p className="label mt-12" style={{ color: "var(--red-text)" }}>{error}</p>
       )}
-      <p className="small" style={{ marginTop: 12 }}>
+      <p className="caption mt-12">
         Gas is paid in free Base Sepolia testnet ETH — get some from a Base Sepolia faucet if your
         wallet is empty. Never pay real money for testnet ETH.
       </p>

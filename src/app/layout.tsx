@@ -14,7 +14,7 @@ const miniAppEmbed = {
       name: "Ticker Court",
       url: APP_URL,
       splashImageUrl: `${APP_URL}/icon.svg`,
-      splashBackgroundColor: "#0052ff",
+      splashBackgroundColor: "#05070f",
     },
   },
 };
