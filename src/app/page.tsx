@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import OnchainPanel from "../components/OnchainPanel";
 
 /* Ticker Court v4 — Base blue meme design, tabs Trial / Memes / Judge / Rewards.
    Honest v1: points only, no betting, no token, no fake payouts.
@@ -297,11 +298,7 @@ export default function Home() {
           <button className="btn primary" style={{ marginTop: 16 }} onClick={shareVerdict}>Share verdict card {s.shared ? "" : "· +20 pts"}</button>
           <button className="btn ghost" style={{ marginTop: 10 }} onClick={downloadCard}>Download verdict PNG</button>
 
-          <div className="card dark">
-            <h3>⛓️ Record on Base Sepolia</h3>
-            <p className="small" style={{ marginTop: 10 }}>Verdicts get recorded on Base Sepolia testnet so the jury&apos;s decision is permanent. Wallet recording is <b style={{ color: "#fff" }}>gated for v1</b> — it unlocks with the deployed Mini App. No fake transaction, no fake BaseScan link.</p>
-            <button className="btn ghost" style={{ marginTop: 14 }} disabled>Record verdict · coming with deploy</button>
-          </div>
+          <OnchainPanel guiltyPct={guiltyPct} isGuilty={isGuilty} treasuryChoice={s.treasury} showToast={showToast} />
 
           <div className="eyebrow">CASE ARCHIVE</div>
           <h2 className="section-title" style={{ marginTop: 8 }}>Past verdicts</h2>
@@ -351,6 +348,8 @@ export default function Home() {
           <div className="row-item"><span>2&nbsp; @scalpsniper <span className="example-tag">EXAMPLE</span></span><b>1,640</b></div>
           <div className="row-item you"><span>You ({s.jurorId})</span><b>{s.points} pts</b></div>
           <p className="small" style={{ marginTop: 10 }}>Example jurors until real Farcaster jurors join after deploy. Your points are real on this device.</p>
+
+          <OnchainPanel guiltyPct={guiltyPct} isGuilty={isGuilty} treasuryChoice={s.treasury} showToast={showToast} />
 
           <div className="card dark">
             <h3>🤝 Invite a juror</h3>
