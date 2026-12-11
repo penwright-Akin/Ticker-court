@@ -141,6 +141,24 @@ export async function recordVerdictOnchain(
   });
 }
 
+/* Mint verdict card: the onchain juror proof.
+ * Registry deployed → claimJurorBadge IS the mint (one per address per case).
+ * Registry pending → real 0-value calldata proof tx + downloadable verdict PNG.
+ * Never presented as a deployed-contract mint until the registry exists. */
+export async function mintVerdictCardOnchain(
+  wallet: Wallet,
+  guiltyPct: number,
+  isGuilty: boolean
+): Promise<Hash> {
+  if (REGISTRY_ADDRESS) return claimBadgeOnchain(wallet);
+  return calldataProof(wallet, "VERDICT_CARD", {
+    ticker: TICKER,
+    guiltyBps: guiltyPct * 100,
+    verdict: isGuilty ? "GUILTY" : "ACQUITTED",
+    card: "verdict-png",
+  });
+}
+
 export async function claimBadgeOnchain(wallet: Wallet): Promise<Hash> {
   if (REGISTRY_ADDRESS) {
     return sendAndWait(

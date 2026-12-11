@@ -112,6 +112,31 @@ textarea::placeholder { color: var(--text-3); }
 .upvote:active { transform: scale(.97); }
 .upvote.done { background: rgba(47, 191, 113, .16); border-color: rgba(47, 191, 113, .5); color: var(--green); }
 
+/* ---- meme battle ---- */
+.battle-card { margin-top: 16px; }
+.battle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.battle-meme { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; }
+.battle-meme.pros { border-top: 3px solid var(--red); }
+.battle-meme.def { border-top: 3px solid var(--green); }
+.battle-meme.picked { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.battle-meme .tag { font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.battle-meme.pros .tag { color: var(--red-text); }
+.battle-meme.def .tag { color: var(--green); }
+.battle-meme p.clamp { font-size: 14px; font-weight: 600; line-height: 1.4; margin-top: 8px; flex: 1; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.battle-vote { min-height: 48px; margin-top: 12px; font-size: 13px; }
+.battle-vote.pros { background: rgba(230, 59, 46, .16); color: var(--red-text); border: 1px solid rgba(230, 59, 46, .45); }
+.battle-vote.def { background: rgba(47, 191, 113, .16); color: var(--green); border: 1px solid rgba(47, 191, 113, .45); }
+.battle-vote:disabled { opacity: .85; cursor: default; transform: none; }
+.bracket-pair { margin-top: 8px; }
+.bracket-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 8px; min-height: 56px; text-align: left; color: var(--text); }
+.bracket-row.won { border-color: rgba(242, 194, 0, .55); }
+.bracket-row.picked { box-shadow: inset 0 0 0 1px var(--blue); }
+.bracket-text { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.bracket-side { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex: none; }
+.bracket-side.pros { background: rgba(230, 59, 46, .16); color: var(--red-text); }
+.bracket-side.def { background: rgba(47, 191, 113, .16); color: var(--green); }
+.clamp1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
 /* ---- judge ---- */
 .roast { font-size: 16px; font-weight: 600; line-height: 1.5; margin-top: 16px; }
 .link-btn { color: var(--blue-text); font-size: 14px; font-weight: 600; padding: 8px 4px; min-height: 44px; }

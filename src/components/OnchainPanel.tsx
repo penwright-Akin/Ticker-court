@@ -7,12 +7,13 @@ import {
   claimBadgeOnchain,
   connectWallet,
   friendlyError,
+  mintVerdictCardOnchain,
   recordTreasuryVoteOnchain,
   recordVerdictOnchain,
   shortAddress,
   type Wallet,
 } from "../lib/chain";
-import { CheckIcon, FolderIcon, ScaleIcon, StarIcon } from "./Icons";
+import { CheckIcon, FolderIcon, ImageIcon, ScaleIcon, StarIcon } from "./Icons";
 
 function ChevronIcon() {
   return (
@@ -29,7 +30,7 @@ function ChevronDownIcon() {
   );
 }
 
-type Action = "verdict" | "badge" | "treasury";
+type Action = "verdict" | "badge" | "treasury" | "mint";
 type Txs = Partial<Record<Action, string>>;
 const TX_KEY = "ticker-court-onchain-txs";
 
@@ -95,9 +96,15 @@ export default function OnchainPanel({
           ? await recordVerdictOnchain(w, guiltyPct, isGuilty)
           : action === "badge"
             ? await claimBadgeOnchain(w)
-            : await recordTreasuryVoteOnchain(w, treasuryChoice!);
+            : action === "mint"
+              ? await mintVerdictCardOnchain(w, guiltyPct, isGuilty)
+              : await recordTreasuryVoteOnchain(w, treasuryChoice!);
       saveTx(action, hash);
-      showToast("Recorded on Base Sepolia");
+      // Mint and badge are the same onchain proof (claimJurorBadge when the
+      // registry is live), so one recorded mint marks the badge too.
+      if (action === "mint") saveTx("badge", hash);
+      if (action === "badge") saveTx("mint", hash);
+      showToast(action === "mint" ? "Verdict card minted · Base Sepolia" : "Recorded on Base Sepolia");
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -108,6 +115,14 @@ export default function OnchainPanel({
   const rows: { action: Action; label: string; hint: string; disabled?: boolean; Icon: (p: { size?: number }) => JSX.Element }[] = [
     { action: "verdict", label: "Record verdict", hint: `${isGuilty ? "GUILTY" : "ACQUITTED"} · ${guiltyPct}% guilty · permanent record`, Icon: ScaleIcon },
     { action: "badge", label: "Claim juror badge", hint: "“I was on the jury” proof for this case", Icon: StarIcon },
+    {
+      action: "mint",
+      label: "Mint verdict card",
+      hint: REGISTRY_ADDRESS
+        ? "Free onchain juror proof · Base Sepolia"
+        : "Registry pending — proof tx + verdict PNG for now",
+      Icon: ImageIcon,
+    },
     {
       action: "treasury",
       label: "Record treasury vote",
@@ -124,7 +139,7 @@ export default function OnchainPanel({
         <span className="testnet-badge">Testnet</span>
       </div>
       <p className="onchain-sub">
-        Put the verdict, your juror badge and the treasury vote onchain. Testnet only, $0 real money.
+        Put the verdict, your juror badge, the verdict card mint and the treasury vote onchain. Testnet only, $0 real money.
       </p>
       <button
         className={"how-toggle" + (showHow ? " open" : "")}
@@ -134,23 +149,36 @@ export default function OnchainPanel({
         How it works <ChevronDownIcon />
       </button>
       {showHow && (
-        <p className="onchain-detail">
-          {REGISTRY_ADDRESS ? (
-            <>
-              Actions are recorded in the{" "}
-              <a href={`${EXPLORER}/address/${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
-                VerdictRegistry contract
-              </a>{" "}
-              on Base Sepolia. Nobody can edit a recorded verdict.
-            </>
-          ) : (
-            <>
-              The VerdictRegistry contract is compiled — deployment is pending free testnet gas.
-              Until then, each action sends a <b>real onchain proof transaction</b> from your wallet
-              with the verdict data in its calldata, verifiable on BaseScan Sepolia.
-            </>
+        <>
+          <p className="onchain-detail">
+            {REGISTRY_ADDRESS ? (
+              <>
+                Actions are recorded in the{" "}
+                <a href={`${EXPLORER}/address/${REGISTRY_ADDRESS}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
+                  VerdictRegistry contract
+                </a>{" "}
+                on Base Sepolia. Nobody can edit a recorded verdict.
+              </>
+            ) : (
+              <>
+                The VerdictRegistry contract is compiled — deployment is pending free testnet gas.
+                Until then, each action sends a <b>real onchain proof transaction</b> from your wallet
+                with the verdict data in its calldata, verifiable on BaseScan Sepolia. Minting a verdict
+                card works the same way for now, plus the downloadable verdict PNG in the Judge tab.
+              </>
+            )}
+          </p>
+          {!REGISTRY_ADDRESS && (
+            <div className="onchain-detail mt-8">
+              <b>Deploy checklist (owner only)</b>
+              <br />1. Fresh deployer wallet — never held real funds.
+              <br />2. Free Base Sepolia testnet ETH from a faucet.
+              <br />3. Run <b>npm run deploy:sepolia</b> with the key in shell env only.
+              <br />4. Set the printed address as NEXT_PUBLIC_VERDICT_REGISTRY_ADDRESS in Vercel, then redeploy.
+              <br />Never paste a private key in this app or in chat.
+            </div>
           )}
-        </p>
+        </>
       )}
 
       {wallet ? (

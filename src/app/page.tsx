@@ -28,6 +28,10 @@ interface State {
   treasury: string | null;
   invited: boolean;
   shared: boolean;
+  battleVote: Side | null;
+  battleAwarded: boolean;
+  bracketVotes: Record<string, string>;
+  sharedBattle: boolean;
 }
 
 const KEY = "ticker-court-v1";
@@ -39,6 +43,11 @@ const SEED_MEMES: Meme[] = [
   { id: "ex1", side: "pros", text: "NVDA pumped before earnings and I was still holding cash. Lock him up.", author: "@degenlawyer", votes: 124, example: true },
   { id: "ex2", side: "def", text: "Earnings were just too strong. Free my ticker.", author: "@scalpsniper", votes: 98, example: true },
   { id: "ex3", side: "pros", text: "Your honour, the chart went vertical. VERTICAL. Nobody innocent does that.", author: "@memelaw", votes: 76, example: true },
+  { id: "ex4", side: "def", text: "Data centre demand is real. The jury should look at the backlog, not the chart.", author: "@longtermhold", votes: 88, example: true },
+  { id: "ex5", side: "pros", text: "He sold the top, bought the dip, then sold the top again. Guilty of being too good.", author: "@chartcrime", votes: 71, example: true },
+  { id: "ex6", side: "def", text: "Every AI company on earth is a customer. Free him and let him cook.", author: "@gpuqueen", votes: 64, example: true },
+  { id: "ex7", side: "pros", text: "The leather jacket is a uniform. The verdict should be too.", author: "@courtclown", votes: 52, example: true },
+  { id: "ex8", side: "def", text: "Not guilty. The prosecution's best evidence is a green candle.", author: "@defensewins", votes: 41, example: true },
 ];
 
 const NOMINEES = [
@@ -80,6 +89,7 @@ function loadState(): State {
     jurorId: "juror-" + Math.random().toString(36).slice(2, 8),
     myMemes: [], upvoted: [], nominate: null, treasury: null,
     invited: false, shared: false,
+    battleVote: null, battleAwarded: false, bracketVotes: {}, sharedBattle: false,
   };
   try {
     const raw = localStorage.getItem(KEY);
@@ -142,6 +152,32 @@ export default function Home() {
 
   const allMemes = [...s.myMemes, ...SEED_MEMES].sort((a, b) => (b.votes + (s.upvoted.includes(b.id) ? 1 : 0)) - (a.votes + (s.upvoted.includes(a.id) ? 1 : 0)));
   const filedPros = s.myMemes.some((m) => m.side === "pros");
+  // ---- Meme Battle: head-to-head + bracket (per-device, like all votes here) ----
+  const effVotes = (m: Meme) => m.votes + (s.upvoted.includes(m.id) ? 1 : 0);
+  const topOfSide = (side: Side) => allMemes.filter((m) => m.side === side).sort((a, b) => effVotes(b) - effVotes(a))[0];
+  const battlePros = topOfSide("pros");
+  const battleDef = topOfSide("def");
+  const battleProsVotes = battlePros ? effVotes(battlePros) + (s.battleVote === "pros" ? 1 : 0) : 0;
+  const battleDefVotes = battleDef ? effVotes(battleDef) + (s.battleVote === "def" ? 1 : 0) : 0;
+  const battleTotal = battleProsVotes + battleDefVotes;
+  const battleProsPct = battleTotal ? Math.round((battleProsVotes / battleTotal) * 100) : 50;
+  const battleWinner: Meme | null = battlePros && battleDef ? (battleProsVotes >= battleDefVotes ? battlePros : battleDef) : null;
+  const battleWinnerSide: Side | null = battleWinner && battlePros ? (battleWinner.id === battlePros.id ? "pros" : "def") : null;
+  // Bracket: top 8 exhibits, QF 1v8/2v7/3v6/4v5, winners advance (votes + your bracket vote).
+  const bracketTop = allMemes.slice(0, 8);
+  const pairWinner = (a: Meme, b: Meme, pairId: string) => {
+    const av = effVotes(a) + (s.bracketVotes[pairId] === a.id ? 1 : 0);
+    const bv = effVotes(b) + (s.bracketVotes[pairId] === b.id ? 1 : 0);
+    return av >= bv ? a : b;
+  };
+  const qfPairs: [Meme, Meme][] = bracketTop.length >= 8
+    ? [[bracketTop[0], bracketTop[7]], [bracketTop[1], bracketTop[6]], [bracketTop[2], bracketTop[5]], [bracketTop[3], bracketTop[4]]]
+    : [];
+  const qfWinners = qfPairs.map(([a, b], i) => pairWinner(a, b, `qf-${i}`));
+  const sfPairs: [Meme, Meme][] = qfWinners.length === 4 ? [[qfWinners[0], qfWinners[1]], [qfWinners[2], qfWinners[3]]] : [];
+  const sfWinners = sfPairs.map(([a, b], i) => pairWinner(a, b, `sf-${i}`));
+  const finalPair: [Meme, Meme] | null = sfWinners.length === 2 ? [sfWinners[0], sfWinners[1]] : null;
+  const champion = finalPair ? pairWinner(finalPair[0], finalPair[1], "f-0") : null;
   const roast = (isGuilty ? ROASTS_GUILTY : ROASTS_FREE)[guiltyPct % 3];
   const inviteLink = typeof window !== "undefined" ? `${window.location.origin}/?ref=${s.jurorId}` : `/?ref=${s.jurorId}`;
 
@@ -162,6 +198,56 @@ export default function Home() {
     if (s!.upvoted.includes(id)) { showToast("Already voted on this exhibit"); return; }
     setS({ ...s!, upvoted: [...s!.upvoted, id], points: s!.points + 5 });
     showToast("+5 pts · Jury vote counted");
+  }
+  function castBattleVote(side: Side) {
+    if (s!.battleVote) { showToast("One battle vote per juror — yours is locked"); return; }
+    // Winner is decided by battle totals after this vote.
+    const prosAfter = battleProsVotes + (side === "pros" ? 1 : 0);
+    const defAfter = battleDefVotes + (side === "def" ? 1 : 0);
+    const winnerSide: Side = prosAfter >= defAfter ? "pros" : "def";
+    const winner = winnerSide === "pros" ? battlePros : battleDef;
+    let pts = s!.points;
+    let note = "Battle vote locked";
+    if (side === winnerSide) { pts += 5; note = "+5 pts · You backed the winning meme"; }
+    if (winner && winner.id.startsWith("me-")) { pts += 15; note += " · +15 pts to your winning meme"; }
+    setS({ ...s!, battleVote: side, battleAwarded: true, points: pts });
+    showToast(note);
+  }
+  function castBracketVote(pairId: string, meme: Meme) {
+    if (s!.bracketVotes[pairId]) { showToast("Vote locked for this pairing"); return; }
+    setS({ ...s!, bracketVotes: { ...s!.bracketVotes, [pairId]: meme.id }, points: s!.points + 5 });
+    showToast("+5 pts · Bracket vote counted");
+  }
+  function downloadBattleCard() {
+    // One 3:2 share layout: battle, both memes, %, URL — thumbnail-legible.
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 800;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#05070f"; x.fillRect(0, 0, 1200, 800);
+    x.fillStyle = "#a8b6d4"; x.font = "800 34px Arial"; x.fillText("T I C K E R   C O U R T   ·   M E M E   B A T T L E", 72, 110);
+    x.fillStyle = "#ff8a75"; x.font = "800 56px Arial"; x.fillText("PROSECUTION", 72, 220);
+    x.fillStyle = "#2fbf71"; x.font = "800 56px Arial"; x.fillText("DEFENSE", 680, 220);
+    x.fillStyle = "#fff"; x.font = "600 44px Arial";
+    const wrap = (text: string, x0: number, y0: number) => {
+      const words = text.split(" "); let line = ""; let y = y0;
+      for (const w of words) { if ((line + " " + w).length > 26) { x.fillText(line, x0, y); line = w; y += 56; } else line = line ? line + " " + w : w; }
+      x.fillText(line, x0, y);
+    };
+    if (battlePros) wrap(`"${battlePros.text}"`, 72, 300);
+    if (battleDef) wrap(`"${battleDef.text}"`, 680, 300);
+    x.fillStyle = "#fff"; x.font = "800 110px Arial"; x.textAlign = "center";
+    x.fillText(`${battleProsPct}%  ·  ${100 - battleProsPct}%`, 600, 640);
+    x.textAlign = "left"; x.fillStyle = "#7e8db0"; x.font = "500 34px Arial";
+    x.fillText("ticker-court.vercel.app", 72, 720);
+    const a = document.createElement("a");
+    a.download = "ticker-court-meme-battle.png"; a.href = c.toDataURL("image/png"); a.click();
+  }
+  async function shareBattle() {
+    const text = `MEME BATTLE · Ticker Court\nProsecution (${battleProsPct}%) vs Defense (${100 - battleProsPct}%)\n"${battlePros?.text}"\nvs "${battleDef?.text}"\nVote for the better meme:`;
+    try {
+      if (navigator.share) { await navigator.share({ title: "Ticker Court meme battle", text, url: window.location.href }); }
+      else { await navigator.clipboard.writeText(text + "\n" + window.location.href); showToast("Battle copied — paste it anywhere"); }
+      if (!s!.sharedBattle) { setS({ ...s!, sharedBattle: true, points: s!.points + 10 }); showToast("+10 pts · Battle shared"); }
+    } catch { /* user cancelled share */ }
   }
   async function shareVerdict() {
     const text = `TICKER COURT VERDICT\nNVDA: ${isGuilty ? "GUILTY" : "ACQUITTED"} (${guiltyPct}% guilty)\n"${roast}"\nThe community is the jury. Join the next trial:`;
@@ -261,8 +347,110 @@ export default function Home() {
       {tab === "memes" && (
         <section className="screen">
           {topbar("Memes")}
+          <h2 className="title mt-24">Meme Battle</h2>
+          <p className="body mt-8">Top prosecution meme vs top defense meme, head to head. Vote for the better one — one vote per juror, winner takes Meme of the day.</p>
+
+          {battlePros && battleDef && (
+            <div className="card battle-card">
+              <div className="eyebrow">BATTLE OF THE DAY · VERDICT IN {String(hh).padStart(2, "0")}:{String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}</div>
+              <div className="battle-grid">
+                {([{ m: battlePros, side: "pros" as Side }, { m: battleDef, side: "def" as Side }]).map(({ m, side }) => (
+                  <div key={m.id} className={"battle-meme " + side + (s.battleVote === side ? " picked" : "")}>
+                    <div className="tag">{side === "pros" ? "Prosecution" : "Defense"}{m.example && <span className="seed">· seed</span>}</div>
+                    <p className="clamp">“{m.text}”</p>
+                    <div className="caption mt-8">{m.author} · {side === "pros" ? battleProsVotes : battleDefVotes} votes</div>
+                    <button
+                      className={"btn battle-vote " + (side === "pros" ? "pros" : "def")}
+                      disabled={Boolean(s.battleVote)}
+                      onClick={() => castBattleVote(side)}
+                    >
+                      {s.battleVote === side ? "Your pick" : "Vote"} · {side === "pros" ? battleProsPct : 100 - battleProsPct}%
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="vote-bar"><div className="vote-fill" style={{ width: battleProsPct + "%" }} /></div>
+              {s.battleVote && battleWinner && (
+                <p className="body mt-12" style={{ color: "var(--text)" }}>
+                  <b style={{ fontWeight: 600, color: "var(--gold)" }}>Meme of the day: {battleWinner.author}</b>
+                  {battleWinner.id.startsWith("me-") ? " — your meme won, +15 pts" : battleWinnerSide === s.battleVote ? " — you backed the winner, +5 pts" : " — your pick lost this round"}
+                </p>
+              )}
+              <button className="btn ghost mt-12" onClick={shareBattle}>Share battle card{s.sharedBattle ? "" : " · +10 pts"}</button>
+              <button className="link-btn" onClick={downloadBattleCard}>Download battle PNG</button>
+            </div>
+          )}
+
+          <div className="eyebrow section-gap">BRACKET · TOP 8 EXHIBITS</div>
+          {qfPairs.length === 4 ? (
+            <>
+              <div className="eyebrow mt-16" style={{ letterSpacing: ".12em" }}>QUARTER-FINALS</div>
+              {qfPairs.map(([a, b], i) => {
+                const w = qfWinners[i];
+                return (
+                  <div key={`qf-${i}`} className="card bracket-pair">
+                    <div className="caption">QF {i + 1}</div>
+                    {[a, b].map((m) => (
+                      <button
+                        key={m.id}
+                        className={"bracket-row " + (w.id === m.id ? "won" : "") + (s.bracketVotes[`qf-${i}`] === m.id ? " picked" : "")}
+                        onClick={() => castBracketVote(`qf-${i}`, m)}
+                      >
+                        <span className="bracket-text"><span className={"bracket-side " + m.side}>{m.side === "pros" ? "P" : "D"}</span><span className="clamp1">“{m.text}”</span></span>
+                        <span className="pct">{effVotes(m) + (s.bracketVotes[`qf-${i}`] === m.id ? 1 : 0)}</span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+              <div className="eyebrow mt-16" style={{ letterSpacing: ".12em" }}>SEMI-FINALS</div>
+              {sfPairs.map(([a, b], i) => {
+                const w = sfWinners[i];
+                return (
+                  <div key={`sf-${i}`} className="card bracket-pair">
+                    <div className="caption">SF {i + 1}</div>
+                    {[a, b].map((m) => (
+                      <button
+                        key={m.id}
+                        className={"bracket-row " + (w.id === m.id ? "won" : "") + (s.bracketVotes[`sf-${i}`] === m.id ? " picked" : "")}
+                        onClick={() => castBracketVote(`sf-${i}`, m)}
+                      >
+                        <span className="bracket-text"><span className={"bracket-side " + m.side}>{m.side === "pros" ? "P" : "D"}</span><span className="clamp1">“{m.text}”</span></span>
+                        <span className="pct">{effVotes(m) + (s.bracketVotes[`sf-${i}`] === m.id ? 1 : 0)}</span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+              {finalPair && champion && (
+                <>
+                  <div className="eyebrow mt-16" style={{ letterSpacing: ".12em" }}>FINAL</div>
+                  <div className="card bracket-pair">
+                    <div className="caption">Winner takes Meme of the day</div>
+                    {finalPair.map((m) => (
+                      <button
+                        key={m.id}
+                        className={"bracket-row " + (champion.id === m.id ? "won" : "") + (s.bracketVotes["f-0"] === m.id ? " picked" : "")}
+                        onClick={() => castBracketVote("f-0", m)}
+                      >
+                        <span className="bracket-text"><span className={"bracket-side " + m.side}>{m.side === "pros" ? "P" : "D"}</span><span className="clamp1">“{m.text}”</span></span>
+                        <span className="pct">{effVotes(m) + (s.bracketVotes["f-0"] === m.id ? 1 : 0)}</span>
+                      </button>
+                    ))}
+                    <p className="body mt-12" style={{ color: "var(--text)" }}>
+                      <b style={{ fontWeight: 600, color: "var(--gold)" }}>Champion: {champion.author}</b> — “{champion.text}”
+                    </p>
+                  </div>
+                </>
+              )}
+              <p className="caption mt-12">Bracket votes are per-device, one per pairing, +5 pts each. Seed exhibits are demo content.</p>
+            </>
+          ) : (
+            <p className="caption mt-12">The bracket opens when 8 exhibits are filed — file a meme below to enter it.</p>
+          )}
+
           <h2 className="title mt-24">Drop your evidence</h2>
-          <p className="body mt-8">Prosecution or defense — the funniest exhibit wins the jury. Filing earns 30 pts, jury upvotes earn 5 pts.</p>
+          <p className="body mt-8">Filing earns 30 pts, jury upvotes earn 5 pts. Your filed memes enter the battle bracket automatically.</p>
 
           <div className="segmented">
             <button className={memeSide === "pros" ? "on-pros" : ""} onClick={() => setMemeSide("pros")}>
